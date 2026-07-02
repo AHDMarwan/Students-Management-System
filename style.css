@@ -1,0 +1,65 @@
+.tab-active { background-color: white; color: #312e81; border-bottom: 3px solid #4f46e5; }
+.stat-bar { transition: width 1s ease-in-out; }
+
+#printArea, #printHistory, #printAbsenceGrid, #printBulletinArea, #printWeeklyReport { display: none; }
+
+@media print {
+    .no-print, #detailsModal, #toast-container { display: none !important; }
+    
+    /* 1. ورقة الدخول (Tickets) - طباعة جماعية ومصغرة (شبكة Grid) */
+    body.print-mode-ticket { background: white; margin: 0; padding: 0; }
+    body.print-mode-ticket #printArea { 
+        display: flex !important; 
+        flex-wrap: wrap; /* السماح بالتكدس أفقياً وعمودياً */
+        gap: 5mm; /* فراغ بين التذاكر */
+        justify-content: flex-start;
+        align-content: flex-start;
+        padding: 10mm;
+    }
+    @page.print-mode-ticket { size: A4 portrait; margin: 0; } /* إزالة هوامش الصفحة للسماح للـ Flex بالتحكم */
+
+    /* تصميم التذكرة المصغرة (90mm x 55mm - حجم بطاقة الأعمال تقريباً) */
+    .compact-ticket {
+        width: 90mm; 
+        height: 60mm; 
+        border: 2px dashed #444; /* إطار منقط للقص */
+        padding: 5mm; 
+        box-sizing: border-box; 
+        background: white; 
+        page-break-inside: avoid; /* منع القص في منتصف التذكرة */
+        direction: rtl;
+        position: relative;
+    }
+
+    /* 2. الشبكة السنوية */
+    body.print-mode-grid { background: white; margin: 0; padding: 0; }
+    body.print-mode-grid #printAbsenceGrid { display: block !important; }
+    @page.print-mode-grid { size: A4 landscape; margin: 5mm; }
+
+    /* 3. بيان المواظبة */
+    body.print-mode-bulletin { background: white; margin: 0; padding: 0; }
+    body.print-mode-bulletin #printBulletinArea { display: block !important; width: 100%; }
+    @page.print-mode-bulletin { size: A4 portrait; margin: 10mm; }
+
+    /* 4. تقرير الغياب الأسبوعي */
+    body.print-mode-weekly { background: white; margin: 0; padding: 0; }
+    body.print-mode-weekly #printWeeklyReport { display: block !important; width: 100%; height: 100vh; overflow: hidden; box-sizing: border-box;}
+    @page.print-mode-weekly { size: A4 landscape; margin: 4mm; } 
+    
+    .weekly-table { width: 100%; border-collapse: collapse; text-align: center; direction: rtl; margin-bottom: 2px; }
+    .weekly-table th, .weekly-table td { border: 1px solid #000; padding: 1px 0; } 
+    .weekly-table th { background-color: #f9fafb; font-weight: bold; font-size: 9px; } 
+    .weekly-table td { font-size: 11px; font-weight: 900; height: 13px; } 
+    .day-separator { border-right: 2px solid #000 !important; } 
+    .student-name-td { text-align: right; padding-right: 4px !important; font-size: 9px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+    .vertical-text { writing-mode: vertical-rl; transform: rotate(180deg); height: 60px; white-space: nowrap; margin: 0 auto; font-size: 7px; line-height: 1.1; }
+    .print-break { page-break-after: always; width: 100%; height: 100%; padding: 5mm; box-sizing: border-box; }
+    .grid-header { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin-bottom: 20px; font-family: 'Cairo', sans-serif; border-bottom: 2px solid #000; padding-bottom: 10px; }
+    .grid-header p { margin: 3px 0; font-size: 11px; }
+    .grid-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 11px; table-layout: fixed; direction: ltr; }
+    .grid-table th, .grid-table td { border: 1px solid #000; padding: 2px 0; height: 20px; overflow: hidden; }
+    .grid-table th:nth-child(1), .grid-table td.month-col { width: 3.5%; }
+    .grid-table th:nth-child(2), .grid-table td.ampm-col { width: 3.5%; font-weight: bold; }
+    .grid-table th { background-color: #f3f4f6; font-weight: bold; font-size: 10px; }
+    .month-cell { writing-mode: vertical-rl; transform: rotate(180deg); height: 100%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin: 0 auto; font-size: 10px; white-space: nowrap; letter-spacing: 1px; }
+}

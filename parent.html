@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>MadrassaBridge - فضاء الآباء</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .chat-bg { background-image: url('https://www.transparenttextures.com/patterns/cubes.png'); }
+        .msg-enter { animation: slideIn 0.3s ease-out forwards; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-200 font-sans h-screen flex flex-col items-center justify-center">
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="bg-white p-8 rounded-xl shadow-2xl w-96 text-center">
+        <h1 class="text-3xl font-bold text-green-600 mb-6">MadrassaBridge Bot</h1>
+        <p class="text-gray-500 mb-6">يرجى تسجيل الدخول للوصول إلى بيانات ابنك</p>
+        <input type="text" id="massar" placeholder="رقم مسار" class="w-full p-3 border rounded-lg mb-4 text-center text-lg focus:ring-2 focus:ring-green-500 outline-none">
+        <input type="password" id="pin" placeholder="الرقم السري (4 أرقام)" class="w-full p-3 border rounded-lg mb-6 text-center text-xl tracking-widest focus:ring-2 focus:ring-green-500 outline-none" maxlength="4">
+        <button onclick="parentLogin()" class="w-full bg-green-500 text-white py-3 rounded-lg font-bold text-lg hover:bg-green-600 transition shadow-lg">دخول</button>
+        <p id="loginErr" class="text-red-500 mt-4 hidden text-sm font-bold"></p>
+    </div>
+
+    <!-- Chat Interface -->
+    <div id="chatScreen" class="hidden w-full max-w-md h-full sm:h-[600px] bg-gray-100 flex flex-col shadow-2xl sm:rounded-2xl overflow-hidden border border-gray-300">
+        <!-- Chat Header -->
+        <div class="bg-green-600 text-white p-4 flex items-center shadow-md z-10">
+            <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-green-600 text-xl shadow">🤖</div>
+            <div class="mr-3">
+                <h2 class="font-bold text-lg leading-tight">المساعد الآلي للمدرسة</h2>
+                <p class="text-xs text-green-100">متصل الآن</p>
+            </div>
+            <button onclick="logout()" class="mr-auto text-sm bg-green-700 px-3 py-1 rounded">خروج</button>
+        </div>
+
+        <!-- Chat Area -->
+        <div id="chatBox" class="flex-1 p-4 overflow-y-auto chat-bg bg-[#e5ddd5] flex flex-col gap-3">
+            <!-- Initial Bot Message -->
+        </div>
+
+        <!-- Action Buttons (Instead of typing) -->
+        <div class="bg-gray-100 p-3 flex gap-2 border-t">
+            <button onclick="askBot('status')" class="flex-1 bg-white border border-green-500 text-green-600 py-2 rounded-full text-sm font-bold hover:bg-green-50 transition shadow-sm">حالة اليوم</button>
+            <button onclick="askBot('history')" class="flex-1 bg-white border border-green-500 text-green-600 py-2 rounded-full text-sm font-bold hover:bg-green-50 transition shadow-sm">تاريخ الغياب</button>
+        </div>
+    </div>
+
+    <script>
+        let pToken = '';
+
+        function parentLogin() {
+            const massarCode = document.getElementById('massar').value;
+            const pin = document.getElementById('pin').value;
+            
+            fetch('http://localhost:3000/api/parent/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ massarCode, pin })
+            }).then(res => res.json()).then(data => {
+                if(data.error) {
+                    const err = document.getElementById('loginErr');
+                    err.innerText = data.error;
+                    err.classList.remove('hidden');
+                } else {
+                    pToken = data.token;
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('chatScreen').classList.remove('hidden');
+                    appendMessage(`مرحباً بك يا ولي أمر التلميذ "${data.studentName}". كيف يمكنني مساعدتك اليوم؟`, 'bot');
+                }
+            });
+        }
+
+        function askBot(type) {
+            // Add user message
+            const userText = type === 'status' ? 'ما هي حالة ابني اليوم؟' : 'أريد رؤية تاريخ الغيابات.';
+            appendMessage(userText, 'user');
+
+            // Fetch bot response
+            const endpoint = type === 'status' ? '/api/parent/status' : '/api/parent/history';
+            fetch(`http://localhost:3000${endpoint}`, {
+                headers: { 'Authorization': `Bearer ${pToken}` }
+            }).then(res => res.json()).then(data => {
+                setTimeout(() => appendMessage(data.message, 'bot'), 500); // Simulate bot typing delay
+            });
+        }
+
+        function appendMessage(text, sender) {
+            const chatBox = document.getElementById('chatBox');
+            const isBot = sender === 'bot';
+            const msgHtml = `
+                <div class="flex ${isBot ? 'justify-start' : 'justify-end'} msg-enter w-full">
+                    <div class="max-w-[80%] p-3 rounded-lg shadow-sm text-sm whitespace-pre-line leading-relaxed relative ${isBot ? 'bg-white text-gray-800 rounded-tr-none' : 'bg-[#dcf8c6] text-gray-900 rounded-tl-none'}">
+                        ${text}
+                        <span class="text-[10px] text-gray-400 block text-left mt-1">${new Date().toLocaleTimeString('ar-MA', {hour: '2-digit', minute:'2-digit'})}</span>
+                    </div>
+                </div>
+            `;
+            chatBox.innerHTML += msgHtml;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function logout() { location.reload(); }
+    </script>
+</body>
+</html>

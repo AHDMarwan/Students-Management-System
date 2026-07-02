@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MadrassaBridge - تسجيل الدخول</title>
+    <link href="./output.css" rel="stylesheet">
+</head>
+<body class="bg-slate-100 h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-indigo-700">MadrassaBridge</h1>
+            <p class="text-slate-500 mt-2">نظام تدبير الغياب المدرسي</p>
+        </div>
+
+        <form id="loginForm" class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">اسم المستخدم / رقم مسار</label>
+                <input type="text" id="username" name="username" required 
+                    class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">كلمة المرور / القن السري</label>
+                <input type="password" id="password" name="password" required 
+                    class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+
+            <button type="submit" 
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg shadow-lg transition-transform active:scale-95">
+                دخول
+            </button>
+        </form>
+
+        <div id="errorMessage" class="hidden mt-4 p-3 bg-red-100 text-red-700 text-sm rounded-lg text-center font-bold">
+            </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('errorMessage');
+            
+            errorDiv.classList.add('hidden'); // إخفاء الخطأ السابق
+
+            try {
+                // ملاحظة: نستخدم مسار نسبي ليعمل على أي IP في المدرسة
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    console.log('Login Success:', data);
+                    // حفظ التوكن والمعلومات
+                    localStorage.setItem('mbridge_token', data.token);
+                    localStorage.setItem('mbridge_role', data.role);
+
+                    // التوجيه حسب الرتبة (تأكد من مطابقة الحروف الكبيرة والصغيرة)
+                    if (data.role === 'Admin') window.location.href = 'admin.html';
+                    else if (data.role === 'Teacher') window.location.href = 'teacher.html';
+                    else if (data.role === 'Supervisor') window.location.href = 'surveillant.html';
+                    else if (data.role === 'Specialist') window.location.href = 'specialist.html'; // توجيه المختص
+                } else {
+                    errorDiv.innerText = data.error || 'خطأ في بيانات الدخول';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error('Fetch Error:', err);
+                errorDiv.innerText = 'تعذر الاتصال بالخادم. تأكد من تشغيل node server.js';
+                errorDiv.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

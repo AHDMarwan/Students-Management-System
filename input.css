@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* 1. تعريف الخط محلياً */
+@font-face {
+  font-family: 'Cairo';
+  src: url('Cairo.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* 2. تخصيص إعدادات Tailwind */
+@theme {
+  --font-cairo: "Cairo", sans-serif;
+  --background-hero-gradient: linear-gradient(135deg, #3730a3 0%, #1e1b4b 100%);
+}
+
+/* 3. تطبيق التنسيقات العامة */
+@layer base {
+  body {
+    font-family: "Cairo", sans-serif;
+  }
+}
+
+/* 4. تعريف الكلاس الخاص بالجرادينت */
+@layer components {
+  .hero-gradient {
+    background: var(--background-hero-gradient);
+  }
+}

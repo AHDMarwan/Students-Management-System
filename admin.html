@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MadrassaBridge PRO - الإدارة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Excel Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Tajawal', sans-serif; }
+        
+        /* 1. Sidebar Styling */
+        .sidebar {
+            width: 260px;
+            background: #1e293b; /* Slate-800 */
+            height: 100vh;
+            position: fixed;
+            right: 0;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        /* 2. Main Content Offset */
+        .main-content-wrapper {
+            margin-right: 260px; /* Same as sidebar width */
+            min-height: 100vh;
+            background-color: #f1f5f9; /* Slate-100 background */
+        }
+
+        /* 3. Navigation Links Style */
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #94a3b8; /* Slate-400 */
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s;
+            border-right: 4px solid transparent; /* Indicator */
+            font-size: 0.95rem;
+        }
+        .nav-item:hover { background-color: #334155; color: #fff; }
+        .nav-item.active {
+            background-color: #4f46e5; /* Indigo-600 */
+            color: white;
+            border-right: 4px solid #818cf8;
+        }
+
+        /* 4. Cards & Tables */
+        .admin-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+        .admin-table { width: 100%; text-align: right; border-collapse: collapse; }
+        .admin-table th { background-color: #f8fafc; padding: 12px 16px; font-weight: 700; color: #475569; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem; }
+        .admin-table td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; color: #334155; font-size: 0.9rem; }
+        .admin-table tbody tr:hover { background-color: #f8fafc; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        
+        /* Animations */
+        .animate-slide-up { animation: slideUp 0.3s ease-out forwards; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* Print Styles */
+        @media print {
+            .sidebar, .top-bar { display: none !important; }
+            .main-content-wrapper { margin-right: 0 !important; background: white; }
+            body * { visibility: hidden; }
+            #printStudentReport, #printStudentReport * { visibility: visible; }
+            #printStudentReport { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; background: white; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+    <!-- ======================== SIDEBAR (AdminJS Style) ======================== -->
+    <aside class="sidebar no-print">
+        <!-- Logo Area -->
+        <div class="p-5 border-b border-slate-700 h-16 flex items-center">
+            <h1 class="text-xl font-bold text-white tracking-tight">
+                Madrassa<span class="text-indigo-400">Bridge</span>
+                <span class="text-xs bg-red-600 px-1.5 py-0.5 rounded text-white mr-1">ADMIN</span>
+            </h1>
+        </div>
+
+        <!-- User Info Area -->
+        <div class="p-4 border-b border-slate-700 bg-slate-800/50">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-sm">م</div>
+                <div>
+                    <p id="supName" class="font-bold text-white text-sm">مدير المؤسسة</p>
+                    <p class="text-xs text-slate-500">لوحة التحكم</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="flex-1 py-4 overflow-y-auto">
+            <p class="px-5 text-xs text-slate-500 uppercase tracking-wider mb-2">القائمة الرئيسية</p>
+            
+            <!-- 1. Dashboard -->
+            <button onclick="switchAdminTab('dashboard')" id="btn-dashboard" class="nav-item active w-full text-right">
+                <span class="ml-3 text-lg">📊</span> لوحة القيادة
+            </button>
+
+            <!-- 2. Accounts -->
+            <button onclick="switchAdminTab('accounts')" id="btn-accounts" class="nav-item w-full text-right">
+                <span class="ml-3 text-lg">👥</span> إدارة الحسابات
+            </button>
+
+            <!-- 3. Absences -->
+            <button onclick="switchAdminTab('absences')" id="btn-absences" class="nav-item w-full text-right">
+                <span class="ml-3 text-lg">📅</span> غياب الأساتذة
+            </button>
+
+            <!-- 4. Settings (Now includes Data Management) -->
+            <button onclick="switchAdminTab('settings')" id="btn-settings" class="nav-item w-full text-right">
+                <span class="ml-3 text-lg">⚙️</span> الإعدادات والبيانات
+            </button>
+        </nav>
+
+        <!-- Logout Button -->
+        <div class="p-4 border-t border-slate-700">
+            <button onclick="localStorage.clear(); location.href='login.html'" class="w-full flex items-center justify-center gap-2 bg-red-600/10 hover:bg-red-600/20 text-red-500 px-4 py-2 rounded-md text-sm font-bold transition">
+                <span>🚪</span> تسجيل الخروج
+            </button>
+        </div>
+    </aside>
+
+    <!-- ======================== MAIN CONTENT WRAPPER ======================== -->
+    <div class="main-content-wrapper">
+        
+        <!-- Top Utility Bar -->
+        <header class="top-bar bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 sticky top-0 z-40 no-print">
+            <div class="flex items-center gap-4">
+                <h2 id="pageTitle" class="text-lg font-bold text-slate-700">لوحة القيادة</h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="dateTime" class="font-mono bg-slate-100 px-3 py-1 rounded-md text-sm text-slate-600"></div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <div class="p-6">
+            
+            <!-- Toast Container -->
+            <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] space-y-2"></div>
+
+            <!-- ======================== 1. تبويب لوحة القيادة (مخصصة للتحليل فقط) ======================== -->
+            <div id="tab-dashboard" class="space-y-6">
+                
+                <!-- Stats Cards Row 1 -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="admin-card p-4 border-r-4 border-blue-500 flex flex-col items-center">
+                        <p class="text-slate-500 font-bold text-sm mb-1">الأقسام</p>
+                        <h2 id="stat-classes" class="text-3xl font-black text-blue-600">0</h2>
+                    </div>
+                    <div class="admin-card p-4 border-r-4 border-green-500 flex flex-col items-center">
+                        <p class="text-slate-500 font-bold text-sm mb-1">التلاميذ</p>
+                        <h2 id="stat-students" class="text-3xl font-black text-green-600">0</h2>
+                    </div>
+                    <div class="admin-card p-4 border-r-4 border-orange-500 flex flex-col items-center">
+                        <p class="text-slate-500 font-bold text-sm mb-1">الأساتذة</p>
+                        <h2 id="stat-teachers" class="text-3xl font-black text-orange-600">0</h2>
+                    </div>
+                    <div class="admin-card p-4 border-r-4 border-purple-500 flex flex-col items-center">
+                        <p class="text-slate-500 font-bold text-sm mb-1">الحراسة العامة</p>
+                        <h2 id="stat-supervisors" class="text-3xl font-black text-purple-600">0</h2>
+                    </div>
+                </div>
+
+                <!-- Stats Cards Row 2 (Absence) -->
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div class="bg-indigo-600 p-4 rounded-xl shadow-md text-white">
+                        <p class="text-indigo-100 font-bold text-xs mb-1">إجمالي ساعات الغياب</p>
+                        <h2 id="abs-total" class="text-3xl font-black">0</h2>
+                    </div>
+                    <div class="bg-green-600 p-4 rounded-xl shadow-md text-white">
+                        <p class="text-green-100 font-bold text-xs mb-1">ساعات مبررة</p>
+                        <h2 id="abs-justified" class="text-3xl font-black">0</h2>
+                    </div>
+                    <div class="bg-red-600 p-4 rounded-xl shadow-md text-white">
+                        <p class="text-red-100 font-bold text-xs mb-1">ساعات غير مبررة</p>
+                        <h2 id="abs-unjustified" class="text-3xl font-black">0</h2>
+                    </div>
+                    <div class="bg-orange-500 p-4 rounded-xl shadow-md text-white">
+                        <p class="text-orange-100 font-bold text-xs mb-1">القسم الأكثر غياباً</p>
+                        <h2 id="abs-worst" class="text-lg font-black truncate mt-2">---</h2>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl shadow-md text-white border-2 border-red-500">
+                        <p class="text-slate-300 font-bold text-xs mb-1">تنبيهات الانقطاع (+10س)</p>
+                        <h2 id="abs-alerts" class="text-3xl font-black text-red-500">0</h2>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="admin-card p-6">
+                        <h3 class="font-bold text-slate-700 mb-6 flex items-center gap-2"><span class="text-indigo-500">🚻</span> توزيع الغياب حسب النوع</h3>
+                        <div id="gender-stats-container" class="space-y-4"></div>
+                    </div>
+                    <div class="admin-card p-6">
+                        <h3 class="font-bold text-slate-700 mb-6 flex items-center gap-2"><span class="text-orange-500">👨‍🏫</span> أكثر الأساتذة رصداً للغياب</h3>
+                        <div id="teacher-stats-container" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <!-- AI Analysis Section 1 -->
+                <div class="admin-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-800">المساعد التربوي</h3>
+                            <p class="text-sm text-slate-500">تحليل استراتيجي للسلوكات المدرسية واقتراح حلول تربوية</p>
+                        </div>
+                        <button id="aiBtn" onclick="runAIAnalysis()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold transition flex items-center gap-2 shadow-md">
+                            <span>توليد تقرير الظواهر</span>
+                            <div id="aiLoader" class="hidden h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        </button>
+                    </div>
+                    <div id="aiOutput" class="hidden bg-indigo-50/50 rounded-2xl p-6 border border-indigo-100 min-h-[100px]"></div>
+                </div>
+
+                <!-- AI Student Report Section -->
+                <div class="admin-card p-6 border-2 border-indigo-50 no-print">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="bg-indigo-600 p-3 rounded-xl text-white">🧠</div>
+                        <div>
+                            <h3 class="text-xl font-black text-slate-800">المحلل التربوي الشامل</h3>
+                            <p class="text-sm text-slate-500">ادخل رقم مسار للحصول على تقرير مفصل مدعوم بالذكاء الاصطناعي</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="aiSearchInput" placeholder="أدخل رقم مسار..." class="flex-1 p-4 bg-slate-50 border-2 border-transparent focus:border-indigo-500 rounded-2xl outline-none transition font-bold uppercase text-lg">
+                        <button onclick="fetchStudentAIReport()" id="aiBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 rounded-2xl font-bold transition flex items-center gap-2">
+                            <span>توليد التقرير</span>
+                            <div id="aiSpinner" class="hidden h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        </button>
+                    </div>
+                    <div id="aiResultCard" class="hidden mt-8 animate-slide-up bg-gradient-to-br from-indigo-50 to-white p-8 rounded-3xl border border-indigo-100">
+                        <div class="flex justify-between items-start mb-6 border-b border-indigo-100 pb-4">
+                            <div>
+                                <h4 id="stName" class="text-2xl font-black text-indigo-900"></h4>
+                                <p id="stInfo" class="text-indigo-600 font-bold"></p>
+                            </div>
+                            <button onclick="window.print()" class="bg-white text-indigo-700 border px-4 py-2 rounded-xl text-sm font-bold shadow-sm hover:bg-indigo-50">🖨️ طباعة التقرير (PDF)</button>
+                        </div>
+                        <div id="aiTextBody" class="text-slate-800 leading-relaxed text-right text-lg space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================== 2. تبويب إدارة الحسابات ======================== -->
+            <div id="tab-accounts" class="space-y-6 hidden">
+                <!-- Add Accounts Forms -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Add Teacher -->
+                    <div class="admin-card p-6 border-t-4 border-green-500">
+                        <h3 class="font-bold text-lg mb-4 text-green-900 flex items-center gap-2"><span>👨‍🏫</span> إنشاء حساب أستاذ</h3>
+                        <div class="space-y-3 mb-4">
+                            <input type="text" id="t_username" placeholder="اسم المستخدم (الاسم الشخصي والعائلي)" class="w-full p-3 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-green-400 outline-none">
+                            <input type="password" id="t_password" placeholder="كلمة المرور" class="w-full p-3 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-green-400 outline-none">
+                            <select id="t_subject" class="w-full p-3 border rounded-lg bg-green-50 focus:ring-2 focus:ring-green-400 font-bold text-green-900 outline-none">
+                                <option value="">-- اختر المادة المدرسة --</option>
+                                <option value="الرياضيات">الرياضيات</option><option value="الفيزياء والكيمياء">الفيزياء والكيمياء</option>
+                                <option value="علوم الحياة والأرض">علوم الحياة والأرض</option><option value="اللغة العربية">اللغة العربية</option>
+                                <option value="اللغة الفرنسية">اللغة الفرنسية</option><option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+                                <option value="التربية الإسلامية">التربية الإسلامية</option><option value="الاجتماعيات">الاجتماعيات</option>
+                                <option value="التكنولوجيا">التكنولوجيا</option><option value="التربية البدنية">التربية البدنية</option>
+                                <option value="التربية التشكيلية">التربية التشكيلية</option><option value="الإعلاميات">الإعلاميات</option>
+                            </select>
+                        </div>
+                        <button onclick="addTeacherManual()" class="w-full bg-green-600 text-white px-4 py-3 rounded-lg font-bold hover:bg-green-700 transition shadow-md">حفظ وإضافة الأستاذ</button>
+                    </div>
+
+                    <!-- Add Supervisor -->
+                    <div class="admin-card p-6 border-t-4 border-purple-500">
+                        <h3 class="font-bold text-lg mb-4 text-purple-900 flex items-center gap-2"><span>👮‍♂️</span> إنشاء حساب حراسة عامة</h3>
+                        <div class="space-y-3 mb-4">
+                            <input type="text" id="s_username" placeholder="اسم الحارس العام" class="w-full p-3 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-purple-400 outline-none">
+                            <input type="password" id="s_password" placeholder="كلمة المرور" class="w-full p-3 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-purple-400 outline-none">
+                            <div class="h-12"></div> <!-- Balance -->
+                        </div>
+                        <button onclick="addSupervisor()" class="w-full bg-purple-600 text-white px-4 py-3 rounded-lg font-bold hover:bg-purple-700 transition shadow-md">حفظ وإضافة الحارس العام</button>
+                    </div>
+
+                    <!-- Add Specialist -->
+                    <div class="admin-card p-6 border-t-4 border-teal-600">
+                        <h3 class="font-bold text-lg mb-4 text-teal-900 flex items-center gap-2"><span>🩺</span> إنشاء حساب مختص (تتبع اجتماعي/نفسي)</h3>
+                        <div class="space-y-3 mb-4">
+                            <input type="text" id="spec_username" placeholder="اسم المختص التربوي" class="w-full p-3 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-teal-400 outline-none">
+                            <input type="password" id="spec_password" placeholder="كلمة المرور" class="w-full p-3 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-teal-400 outline-none">
+                        </div>
+                        <button onclick="addSpecialist()" class="w-full bg-teal-600 text-white px-4 py-3 rounded-lg font-bold hover:bg-teal-700 transition shadow-md">حفظ وإضافة المختص</button>
+                    </div>
+                </div>
+
+                <!-- Supervisors Table -->
+                <div class="admin-card overflow-hidden">
+                    <div class="bg-purple-50 p-4 border-b flex justify-between items-center"><h3 class="font-bold text-purple-900">👮‍♂️ لائحة الحراس العامين والأقسام المسندة</h3></div>
+                    <div class="overflow-x-auto">
+                        <table class="admin-table">
+                            <thead class="bg-slate-50 text-slate-600 text-sm">
+                                <tr><th class="p-4 border-b">اسم الحساب</th><th class="p-4 border-b w-1/2">الأقسام المسندة للمراقبة</th><th class="p-4 border-b text-center">إجراءات</th></tr>
+                            </thead>
+                            <tbody id="supervisorsListTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Teachers Table -->
+                <div class="admin-card overflow-hidden">
+                    <div class="bg-orange-50 p-4 border-b flex justify-between items-center"><h3 class="font-bold text-orange-900">👨‍🏫 لائحة الأساتذة والأقسام المسندة</h3></div>
+                    <div class="overflow-x-auto">
+                        <table class="admin-table">
+                            <thead class="bg-slate-50 text-slate-600 text-sm">
+                                <tr><th class="p-4 border-b">الأستاذ(ة)</th><th class="p-4 border-b">المادة</th><th class="p-4 border-b w-1/3">الأقسام المسندة للتدريس</th><th class="p-4 border-b text-center">إجراءات</th></tr>
+                            </thead>
+                            <tbody id="teachersListTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Specialists Table -->
+                <div class="admin-card overflow-hidden mt-6">
+                    <div class="bg-teal-50 p-4 border-b flex justify-between items-center"><h3 class="font-bold text-teal-900">🩺 لائحة المختصين التربويين</h3></div>
+                    <div class="overflow-x-auto">
+                        <table class="admin-table">
+                            <thead class="bg-slate-50 text-slate-600 text-sm">
+                                <tr><th class="p-4 border-b">اسم المختص</th><th class="p-4 border-b text-center">إجراءات</th></tr>
+                            </thead>
+                            <tbody id="specialistsListTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================== 3. تبويب غياب الأساتذة ======================== -->
+            <div id="tab-absences" class="space-y-6 hidden">
+                <div class="admin-card p-6 border-t-4 border-rose-600">
+                    <h3 class="font-bold text-rose-900 mb-4 flex items-center gap-2"><span>📝</span> تسجيل غياب أو رخصة أستاذ</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-2"><label class="block text-xs text-slate-500 font-bold mb-1">الاسم</label><select id="ta-teacher" class="w-full p-3 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-rose-500"></select></div>
+                        <div><label class="block text-xs text-slate-500 font-bold mb-1">التاريخ</label><input type="date" id="ta-date" class="w-full p-3 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-rose-500"></div>
+                        <div><label class="block text-xs text-slate-500 font-bold mb-1">النوع</label><select id="ta-type" onchange="toggleAbsenceType()" class="w-full p-3 border rounded-lg bg-rose-50 font-bold outline-none text-rose-900"><option value="hours">ساعات</option><option value="days">رخصة</option></select></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-4 bg-slate-50 p-4 rounded-xl border">
+                        <div id="col-hours"><label class="block text-xs text-slate-500 font-bold mb-1">المدة</label><select id="ta-duration-hours" class="w-full p-3 border rounded-lg bg-white"><option value="ساعة واحدة">ساعة واحدة</option><option value="ساعتان">ساعتان</option><option value="نصف يوم">نصف يوم</option></select></div>
+                        <div id="col-days" class="hidden"><label class="block text-xs text-slate-500 font-bold mb-1">الأيام</label><input type="number" id="ta-duration-days" class="w-full p-3 border rounded-lg bg-white"></div>
+                        <div><label class="block text-xs text-slate-500 font-bold mb-1">المبرر</label><select id="ta-reason" onchange="handleReasonChange()" class="w-full p-3 border rounded-lg bg-white"><option value="غرض شخصي">بدون مبرر</option><option value="رخصة مرض">رخصة مرض</option><option value="دورة تكوينية">دورة تكوينية</option><option value="رخصة أخرى">أخرى</option></select></div>
+                        <div id="col-extra-info" class="md:col-span-2 hidden"><label id="extra-label" class="block text-xs text-rose-600 font-bold mb-1">التفاصيل</label><input type="text" id="ta-extra-text" class="w-full p-3 border border-rose-200 rounded-lg bg-white outline-none"></div>
+                    </div>
+                    <div class="flex justify-end mt-4"><button onclick="submitTeacherAbsence()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-8 py-3 rounded-lg shadow-md transition">حفظ السجل</button></div>
+                </div>
+
+                <div class="admin-card overflow-hidden">
+                    <div class="p-4 bg-rose-50 border-b flex justify-between items-center">
+                        <h3 class="font-bold text-rose-900">سجل غياب الأساتذة</h3>
+                        <button onclick="printTeacherAbsenceLog()" class="text-xs bg-white border border-rose-200 text-rose-700 px-3 py-1 rounded shadow-sm hover:bg-rose-100 transition">طباعة السجل 📄</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="admin-table">
+                            <thead class="bg-slate-50 text-slate-600 text-sm">
+                                <tr><th class="p-3 border-b">الأستاذ(ة)</th><th class="p-3 border-b">التاريخ</th><th class="p-3 border-b">المدة</th><th class="p-3 border-b">المبرر</th><th class="p-3 border-b text-center">إجراء</th></tr>
+                            </thead>
+                            <tbody id="adminTeacherAbsencesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================== 4. تبويب الإعدادات والبيانات (Reorganized) ======================== -->
+            <div id="tab-settings" class="space-y-6 hidden">
+                
+                <!-- 1. Data Import Section (Moved from Dashboard) -->
+                <div class="admin-card p-6 border-t-4 border-indigo-600">
+                    <h3 class="font-bold text-lg mb-4 text-indigo-900 flex items-center gap-2"><span>📥</span> استيراد بيانات مسار (لوائح التلاميذ)</h3>
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <input type="file" id="excelFile" class="flex-1 p-3 border border-indigo-200 rounded-lg bg-indigo-50 font-bold text-slate-700 outline-none" accept=".xlsx, .xls">
+                        <button id="importBtn" onclick="importExcel()" class="bg-indigo-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-indigo-700 transition shadow-md">رفع ومعالجة الملف</button>
+                    </div>
+                </div>
+
+                <!-- 2. Student Registry (Moved from Dashboard) -->
+                <div class="admin-card p-6">
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                        <h3 class="font-bold text-indigo-900 text-lg flex items-center gap-2"><span>📋</span> قاعدة بيانات التلاميذ</h3>
+                        <div class="flex flex-1 gap-2 w-full md:w-auto">
+                            <input type="text" id="studentSearchInput" onkeyup="filterStudents()" placeholder="🔍 ابحث بالاسم أو كود مسار..." class="flex-1 p-3 border rounded-lg bg-slate-50 focus:ring-2 focus:ring-indigo-400 outline-none font-bold">
+                            <select id="classSelector" onchange="loadTable()" class="p-3 border rounded-lg bg-indigo-50 w-48 focus:ring-2 focus:ring-indigo-400 font-bold text-indigo-900 outline-none"></select>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[500px] border rounded-lg">
+                        <table class="admin-table" id="studentsDataTable">
+                            <thead class="bg-slate-100">
+                                <tr>
+                                    <th class="p-4 border-b font-bold">الاسم والنسب</th>
+                                    <th class="p-4 border-b font-bold">رمز مسار</th>
+                                    <th class="p-4 border-b font-bold text-center">رمز PIN (للآباء)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3. School Info & System Settings -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- School Info -->
+                    <div class="space-y-4 p-5 border rounded-xl bg-slate-50 shadow-inner md:col-span-2">
+                        <h4 class="font-bold text-indigo-900 border-b pb-2 flex items-center gap-2 text-lg"><span>🏛️</span> ترويسة المؤسسة الرسمية (للطباعة)</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="font-bold text-xs text-slate-500 mb-1 block">الوزارة</label><input type="text" id="school_ministry" placeholder="وزارة التربية الوطنية..." class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-400"></div>
+                            <div><label class="font-bold text-xs text-slate-500 mb-1 block">الأكاديمية الجهوية</label><input type="text" id="school_academy" placeholder="أكاديمية جهة ..." class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-400"></div>
+                            <div><label class="font-bold text-xs text-slate-500 mb-1 block">المديرية الإقليمية</label><input type="text" id="school_direction" placeholder="المديرية الإقليمية بـ ..." class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-400"></div>
+                            <div><label class="font-bold text-xs text-slate-500 mb-1 block">اسم المؤسسة</label><input type="text" id="school_name" placeholder="ثانوية ... الإعدادية/التأهيلية" class="w-full p-3 border border-indigo-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 font-bold bg-white"></div>
+                        </div>
+                        <button onclick="saveSchoolInfo()" class="w-full bg-indigo-700 text-white py-3 rounded-lg hover:bg-indigo-800 transition font-bold shadow-md text-lg mt-2">💾 حفظ إعدادات الترويسة</button>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="space-y-6">
+                        <div class="p-5 border rounded-xl bg-green-50 border-green-100">
+                            <h4 class="font-bold text-green-900 mb-2 text-lg">📥 تصدير البيانات (Backup)</h4>
+                            <p class="text-sm text-green-700 mb-4">تحميل نسخة احتياطية من جميع بيانات التلاميذ والأقسام ورموز مسار في ملف Excel.</p>
+                            <button onclick="exportAllData()" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-bold shadow">تحميل ملف Excel</button>
+                        </div>
+
+                        <div class="p-5 border rounded-xl bg-red-50 border-red-200">
+                            <h4 class="font-bold text-red-900 mb-2 text-lg">⚠️ منطقة خطيرة (تهيئة النظام)</h4>
+                            <p class="text-sm text-red-700 mb-4">سيتم حذف جميع التلاميذ، الأساتذة، سجلات الغياب، والرخص نهائياً. (نهاية السنة).</p>
+                            <button onclick="clearSystemData()" class="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 transition font-bold shadow">🗑️ مسح جميع البيانات</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Archived Report -->
+                    <div class="p-5 border rounded-xl bg-amber-50 border-amber-100 md:col-span-3">
+                        <h4 class="font-bold text-amber-900 mb-2 text-lg">📄 تقرير التلاميذ المنقطعين (الأرشيف)</h4>
+                        <p class="text-sm text-amber-700 mb-4">تحميل قائمة التلاميذ الذين تم حذفهم من ملفات مسار الأخيرة مع الاحتفاظ ببياناتهم التاريخية.</p>
+                        <button onclick="downloadArchivedPDF()" class="w-full md:w-auto bg-amber-600 text-white px-8 py-3 rounded-lg hover:bg-amber-700 transition font-bold shadow">تحميل تقرير الأرشيف PDF</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div> <!-- End Wrapper -->
+
+    <!-- ======================== MODALS ======================== -->
+    
+    <!-- Class Assignment Modal -->
+    <div id="classModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-slide-up">
+            <div class="bg-indigo-700 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg">إسناد الأقسام لـ: <span id="currentUserName" class="underline"></span></h3>
+                <button onclick="closeClassModal()" class="text-white hover:text-gray-200 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-6">
+                <p class="text-sm text-slate-600 mb-4 font-bold">حدد الأقسام من القائمة أدناه:</p>
+                <div id="classesChecklist" class="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-72 overflow-y-auto p-4 border rounded-xl bg-slate-50 shadow-inner"></div>
+            </div>
+            <div class="bg-slate-100 p-4 flex gap-3">
+                <button onclick="saveUserClasses()" class="flex-1 bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700 transition shadow">حفظ التغييرات</button>
+                <button onclick="closeClassModal()" class="flex-1 bg-slate-400 text-white py-3 rounded-lg hover:bg-slate-500 transition shadow font-bold">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Teacher Modal -->
+    <div id="editTeacherModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up">
+            <div class="bg-orange-500 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg">تعديل بيانات الأستاذ</h3>
+                <button onclick="closeEditTeacherModal()" class="text-white hover:text-gray-200 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div><label class="block text-sm font-bold text-slate-700 mb-1">اسم المستخدم</label><input type="text" id="e_t_username" class="w-full p-3 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-orange-400"></div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">المادة</label>
+                    <select id="e_t_subject" class="w-full p-3 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-orange-400">
+                        <option value="الرياضيات">الرياضيات</option><option value="الفيزياء والكيمياء">الفيزياء والكيمياء</option>
+                        <option value="علوم الحياة والأرض">علوم الحياة والأرض</option><option value="اللغة العربية">اللغة العربية</option>
+                        <option value="اللغة الفرنسية">اللغة الفرنسية</option><option value="اللغة الإنجليزية">اللغة الإنجليزية</option>
+                        <option value="التربية الإسلامية">التربية الإسلامية</option><option value="الاجتماعيات">الاجتماعيات</option>
+                        <option value="التكنولوجيا">التكنولوجيا</option><option value="التربية البدنية">التربية البدنية</option>
+                        <option value="التربية التشكيلية">التربية التشكيلية</option><option value="الإعلاميات">الإعلاميات</option>
+                    </select>
+                </div>
+                <div><label class="block text-sm font-bold text-slate-700 mb-1">كلمة مرور جديدة (اختياري)</label><input type="password" id="e_t_password" placeholder="اتركها فارغة إذا لم ترد التغيير" class="w-full p-3 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-orange-400"></div>
+            </div>
+            <div class="bg-slate-100 p-4 flex gap-3">
+                <button onclick="updateTeacherData()" class="flex-1 bg-orange-500 text-white py-3 rounded-lg font-bold hover:bg-orange-600 shadow">حفظ التعديلات</button>
+                <button onclick="closeEditTeacherModal()" class="flex-1 bg-slate-400 text-white py-3 rounded-lg hover:bg-slate-500 shadow font-bold">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Supervisor Modal -->
+    <div id="editSupervisorModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up">
+            <div class="bg-purple-600 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg">تعديل حساب الحراسة العامة</h3>
+                <button onclick="closeEditSupervisorModal()" class="text-white hover:text-gray-200 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div><label class="block text-sm font-bold text-slate-700 mb-1">اسم المستخدم</label><input type="text" id="e_s_username" class="w-full p-3 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-purple-400"></div>
+                <div><label class="block text-sm font-bold text-slate-700 mb-1">كلمة مرور جديدة (اختياري)</label><input type="password" id="e_s_password" placeholder="اتركها فارغة إذا لم ترد التغيير" class="w-full p-3 border rounded-lg bg-slate-50 outline-none focus:ring-2 focus:ring-purple-400"></div>
+            </div>
+            <div class="bg-slate-100 p-4 flex gap-3">
+                <button onclick="updateSupervisorData()" class="flex-1 bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 shadow">حفظ التعديلات</button>
+                <button onclick="closeEditSupervisorModal()" class="flex-1 bg-slate-400 text-white py-3 rounded-lg hover:bg-slate-500 shadow font-bold">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="printStudentReport" class="hidden text-right" dir="rtl"></div>
+
+    <!-- Scripts -->
+    <script>
+        // Date Time Update
+        function updateDateTime() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, numberingSystem: 'latn' };
+            document.getElementById('dateTime').textContent = now.toLocaleDateString('ar-MA', options);
+        }
+        updateDateTime(); setInterval(updateDateTime, 1000);
+
+        // Override or extend switchAdminTab to handle Sidebar style
+        function switchAdminTab(tabId) {
+            const tabs = ['dashboard', 'accounts', 'absences', 'settings'];
+            
+            // 1. Hide all tabs
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+            });
+            
+            // 2. Show selected tab
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            // 3. Update Sidebar Navigation Styles
+            tabs.forEach(t => {
+                const btn = document.getElementById(`btn-${t}`);
+                if (btn) {
+                    btn.classList.remove('active'); // Remove active class
+                }
+            });
+
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active'); // Add active class
+            }
+
+            // 4. Update Page Title
+            const titles = {
+                'dashboard': 'لوحة القيادة',
+                'accounts': 'إدارة الحسابات',
+                'absences': 'غياب الأساتذة',
+                'settings': 'الإعدادات والبيانات'
+            };
+            const titleEl = document.getElementById('pageTitle');
+            if(titleEl) titleEl.innerText = titles[tabId] || 'الإدارة';
+        }
+    </script>
+    <script src="admin.js"></script>
+</body>
+</html>

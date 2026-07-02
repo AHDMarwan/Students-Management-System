@@ -1,0 +1,62 @@
+{
+  "name": "madrassabridge-pro",
+  "version": "1.0.0",
+  "description": "نظام تدبير الغياب المدرسي المتكامل",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "dist": "electron-builder",
+    "build-fast": "electron-builder --dir"
+  },
+  "keywords": [
+    "school",
+    "management",
+    "attendance"
+  ],
+  "author": "Your Name",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@tailwindcss/vite": "^4.2.2",
+    "axios": "^1.14.0",
+    "bcryptjs": "^3.0.3",
+    "body-parser": "^2.2.2",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "jwt-simple": "^0.5.6",
+    "mongoose": "^9.3.3"
+  },
+  "devDependencies": {
+    "electron": "^41.1.0",
+    "electron-builder": "^24.13.3",
+    "tailwindcss": "^4.2.2"
+  },
+  "build": {
+    "appId": "com.madrassabridge.app",
+    "productName": "MadrassaBridge PRO",
+    "copyright": "Copyright © 2024",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "files": [
+      "**/*",
+      "!dist/*",
+      "!build/*",
+      "!node_modules/electron/*",
+      "!node_modules/electron-builder/*"
+    ],
+    "extraResources": [
+      "./assets/**"
+    ]
+  }
+}
